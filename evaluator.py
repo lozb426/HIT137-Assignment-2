@@ -6,7 +6,6 @@
 def tokenize(expression):
     """Convert a mathematical expression into a list of tokens."""
 
-
     tokens = []
     i = 0
 
@@ -24,8 +23,8 @@ def tokenize(expression):
 
             while i < len(expression) and expression[i] in "0123456789":
                 i += 1
-            #Check for a decimal point
-            if i< len(expression) and expression[i] ==".":
+            # Check for a decimal point
+            if i< len(expression) and expression[i] == ".":
                 i += 1
 
                 # Ensure a digit follows the decimal point
@@ -36,24 +35,23 @@ def tokenize(expression):
                 while i < len(expression) and expression[i] in "0123456789":
                     i += 1
             
-
             number = expression[start:i]
             tokens.append(("NUM", number))
             continue
 
-        # Identify mathermatical operators
+        # Identify mathematical operators
         if char in "+-*/%^":
             tokens.append(("OP", char))
             i += 1
             continue
 
-        # Identify opening parenthese
+        # Identify opening parenthesis
         if char == "(":
             tokens.append(("LPAREN", char))
             i += 1
             continue
 
-        # Identify closing parenteses
+        # Identify closing parentesis
         if char == ")":
             tokens.append(("RPAREN", char))
             i += 1
@@ -67,10 +65,11 @@ def tokenize(expression):
 
     return tokens
 
+
 # Recursive descent parser
 
 def parse_primary(tokens, i):
-    """Parse a number token and return its value and next position."""
+    """Parse numbers and expressions inside parentheses."""
 
     token_type, token_value = tokens[i]
 
@@ -82,7 +81,7 @@ def parse_primary(tokens, i):
 
         return number, i + 1
     
-# Parse numbers and expressions inside parentheses
+    # Parse expressions inside parentheses
     if token_type == "LPAREN":
         i += 1
 
@@ -95,20 +94,24 @@ def parse_primary(tokens, i):
     
     raise ValueError("Expected a number")
 
+
 def parse_expression(tokens, i):
     """Parse addition and subtraction expressions."""
 
     left, i = parse_term(tokens, i)
 
+    # Process addition and subtraction from left to right
     while tokens[i][0] == "OP" and tokens[i][1] in "+-":
         operator = tokens[i][1]
         i += 1
 
         right, i = parse_term(tokens, i)
 
+    # Construct a binary expression tree node
         left = (operator, left, right)
 
     return left, i
+
 
 def parse_term(tokens, i):
     """Parse explicit and implicit multiplication, division and modulo expressions."""
@@ -116,14 +119,17 @@ def parse_term(tokens, i):
     left, i = parse_unary(tokens, i)
 
     while True:
-        if tokens [i][0] == "OP" and tokens[i][1] in "*/%":
+        # Handle explicit multiplication, division and modulo
+        if tokens[i][0] == "OP" and tokens[i][1] in "*/%":
             operator = tokens[i][1]
             i += 1
 
+        # Handle implicit multiplication before an opening parenthesis
         elif tokens[i][0] == "LPAREN":
             operator = "*"
 
-        elif tokens[i][0] == "NUM" and tokens[i-1][0] == "RPAREN":
+        # Handle implicit multiplication after a closing parenthesis
+        elif tokens[i][0] == "NUM" and tokens[i - 1][0] == "RPAREN":
             operator = "*"
 
         else:
@@ -133,7 +139,9 @@ def parse_term(tokens, i):
 
         left = (operator, left, right)
 
+
     return left, i
+
 
 def parse_power(tokens, i):
     """Parse exponentiation using right associativity."""
@@ -144,11 +152,14 @@ def parse_power(tokens, i):
         operator = tokens[i][1]
         i += 1
 
+        # Recursive parsing ensures right-associative exponentiation
+        # and allows negative exponents
         right, i = parse_unary(tokens, i)
-
+    
         left = (operator, left, right)
 
     return left, i
+
 
 def parse_unary(tokens, i):
     """Parse unary negation."""
@@ -156,11 +167,13 @@ def parse_unary(tokens, i):
     if tokens[i][0] == "OP" and tokens[i][1] == "-":
         i += 1
 
+         # Recursion allows multiple consecutive negative signs
         operand, i = parse_unary(tokens, i)
 
         return ("NEG", operand), i
 
     return parse_power(tokens, i)
+
 
 def parse(expression):
     """Tokenise and parse a complete mathematical expression."""
@@ -169,6 +182,7 @@ def parse(expression):
 
     node, i = parse_expression(tokens, 0)
 
+    # Ensure the entire expression has been processed
     if tokens[i][0] != "END":
         raise ValueError("Unexpected token: " + tokens[i][1])
 
