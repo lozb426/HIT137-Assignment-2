@@ -66,3 +66,51 @@ def tokenize(expression):
     tokens.append(("END", ""))
 
     return tokens
+
+# Recursive descent parser
+
+def parse_primary(tokens, i):
+    """Parse a number token and return its value and next position."""
+
+    token_type, token_value = tokens[i]
+
+    if token_type == "NUM":
+        if "." in token_value:
+            number = float(token_value)
+        else:
+            number = int(token_value)
+
+        return number, i + 1
+
+    raise ValueError("Expected a number")
+
+def parse_expression(tokens, i):
+    """Parse addition and subtraction expressions."""
+
+    left, i = parse_term(tokens, i)
+
+    while tokens[i][0] == "OP" and tokens[i][1] in "+-":
+        operator = tokens[i][1]
+        i += 1
+
+        right, i = parse_term(tokens, i)
+
+        left = (operator, left, right)
+
+    return left, i
+
+def parse_term(tokens, i):
+    """Parse multiplication, division and modulo expressions."""
+
+    left, i = parse_primary(tokens, i)
+
+    while tokens[i][0] == "OP" and tokens[i][1] in "*/%":
+        operator = tokens[i][1]
+        i += 1
+
+        right, i = parse_primary(tokens, i)
+
+        left = (operator, left, right)
+
+    return left, i
+
