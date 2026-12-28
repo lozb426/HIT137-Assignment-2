@@ -81,7 +81,18 @@ def parse_primary(tokens, i):
             number = int(token_value)
 
         return number, i + 1
+    
+# Parse numbers and expressions inside parentheses
+    if token_type == "LPAREN":
+        i += 1
 
+        node, i = parse_expression(tokens, i)
+
+        if tokens[i][0] != "RPAREN":
+            raise ValueError("Expected closing parenthesis")
+
+        return node, i + 1
+    
     raise ValueError("Expected a number")
 
 def parse_expression(tokens, i):
@@ -100,17 +111,66 @@ def parse_expression(tokens, i):
     return left, i
 
 def parse_term(tokens, i):
-    """Parse multiplication, division and modulo expressions."""
+    """Parse explicit and implicit multiplication, division and modulo expressions."""
 
-    left, i = parse_primary(tokens, i)
+    left, i = parse_unary(tokens, i)
 
-    while tokens[i][0] == "OP" and tokens[i][1] in "*/%":
-        operator = tokens[i][1]
-        i += 1
+    while True:
+        if tokens [i][0] == "OP" and tokens[i][1] in "*/%":
+            operator = tokens[i][1]
+            i += 1
 
-        right, i = parse_primary(tokens, i)
+        elif tokens[i][0] == "LPAREN":
+            operator = "*"
+
+        elif tokens[i][0] == "NUM" and tokens[i-1][0] == "RPAREN":
+            operator = "*"
+
+        else:
+            break
+
+        right, i = parse_unary(tokens, i)
 
         left = (operator, left, right)
 
     return left, i
+
+def parse_power(tokens, i):
+    """Parse exponentiation using right associativity."""
+
+    left, i = parse_primary(tokens, i)
+
+    if tokens[i][0] == "OP" and tokens[i][1] == "^":
+        operator = tokens[i][1]
+        i += 1
+
+        right, i = parse_unary(tokens, i)
+
+        left = (operator, left, right)
+
+    return left, i
+
+def parse_unary(tokens, i):
+    """Parse unary negation."""
+
+    if tokens[i][0] == "OP" and tokens[i][1] == "-":
+        i += 1
+
+        operand, i = parse_unary(tokens, i)
+
+        return ("NEG", operand), i
+
+    return parse_power(tokens, i)
+
+def parse(expression):
+    """Tokenise and parse a complete mathematical expression."""
+
+    tokens = tokenize(expression)
+
+    node, i = parse_expression(tokens, 0)
+
+    if tokens[i][0] != "END":
+        raise ValueError("Unexpected token: " + tokens[i][1])
+
+    return node
 
