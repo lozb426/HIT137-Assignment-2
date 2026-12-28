@@ -15,9 +15,9 @@ The assignment consists of two programming questions:
 
 | Team Member | Name | Responsibilities |
 |---|---|---|
-| Member 1 | [Name] | Question 1 – Encryption, decryption and verification |
+| Member 1 | Leo | Question 1 – Encryption, decryption and verification |
 | Member 2 | Lauren | Question 2 – Tokenisation, recursive descent parsing and expression tree construction |
-| Member 3 | [Name] | Question 2 – Expression evaluation, formatting, file handling and integration |
+| Member 3 | Jay | Question 2 – Expression evaluation, formatting, file handling and integration |
 
 All team members will contribute to testing, debugging,
 code review and final submission preparation.
