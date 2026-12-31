@@ -1,24 +1,15 @@
 print ("Please make sure 'encrypted_text.txt and deciphered_text.txt are clear before use")
-print ("Enter encryption number 1 (must be a non-negative integer), type END in new line when finished)")
 
-Shift1 = []
-while True:
-    line = input()
-    if line.strip() == "END":
-        break
-    Shift1.append(line)
-shift1 = int("".join(map(str, Shift1)))
 
-print ("Enter encryption number 2 (must be a non-negative integer), type END in new line when finished)")
+def get_shift_input(prompt: str) -> int:
+    while True:
+        raw_value = input(prompt).strip()
+        if raw_value.isdigit():
+            return int(raw_value)
+        print("Invalid input: Please enter a non-negative whole integer (0 or greater).")
 
-Shift2 = []
-while True:
-    line = input()
-    if line.strip() == "END":
-        break
-    Shift2.append(line)
-shift2 = int("".join(map(str, Shift2)))
-
+shift1 = get_shift_input("Enter encryption number 1 (non-negative integer): ")
+shift2 = get_shift_input("Enter encryption number 2 (non-negative integer): ")
 
 
 from pathlib import Path
@@ -87,112 +78,12 @@ print("Saving to:", out_path)
 with out_path.open("w", encoding="utf-8") as file:
     file.writelines(f"{line}\n" for line in all_encrypted)
 
-print ("Enter decipher number 1 (encryption number 1 used to encrypt text), type END in new line when finished)")
-sHIFT1 = []
-while True:
-    line = input()
-    if line.strip() == "END":
-        break
-    sHIFT1.append(line)
-SHIFT1 = int("".join(map(str, sHIFT1)))
-
-print ("Enter decipher number 2 (encryption number 2 used to encrypt text), type END in new line when finished)")
-
-sHIFT2 = []
-while True:
-    line = input()
-    if line.strip() == "END":
-        break
-    sHIFT2.append(line)
-SHIFT2 = int("".join(map(str, sHIFT2)))
-
-from pathlib import Path
-
-file_path = Path(__file__).resolve().parent / "encrypted_text.txt"
-lines = []
-
-with file_path.open("r", encoding="utf-8") as file:
-    for line in file:
-        lines.append(line)
-
-
-def convert_encrypt(char):
-    if 'a' <= char <= 'z':
-        return str(ord(char) - 96)  
-    elif 'A' <= char <= 'Z':
-        return str(ord(char) - 38)
-    elif '0' <= char <= '9':
-        return (ord(char) + 5)
-    else:
-        return char                      
-
-all_convert_encrypted = []
-for line in lines:
-    convert_encrypted = [convert_encrypt(char) for char in line]
-    all_convert_encrypted.append(convert_encrypted)
-
-rules = [
-    (1, 14, (SHIFT1 * SHIFT2)),          
-    (15, 26, -(SHIFT1 + SHIFT2)),         
-    (27, 39, -(SHIFT1)),         
-    (40, 52, (SHIFT2 * SHIFT2)), 
-    (53, 62, (SHIFT1 - SHIFT2))
-]
-
-def unwrap_and_unshift_all(x: int) -> list[int]:
-    matches = []
-    for low, high, s in rules:
-        candidate = ((x - 1 - s) % 62) + 1
-        if low <= candidate <= high:
-            matches.append(candidate)
-    if not matches:
-        raise ValueError(f"No valid original value found for {x}")
-    return matches
-
-def num_to_char(n: int) -> str:
-    if 1 <= n <= 26:
-        return chr(ord('a') + n - 1)
-    elif 27 <= n <= 52:
-        return chr(ord('A') + n - 27)
-    elif 53 <= n <= 62:
-        return chr(ord('0') + n - 53)
-    return str(n)
-
-    
-from pathlib import Path
-
-version_1 = []
-version_2 = []
-
-for line_list in all_convert_encrypted:
-    line_1 = []
-    line_2 = []
-    for x in line_list:
-        if isinstance(x, int) or (isinstance(x, str) and x.isdigit()):
-            matches = unwrap_and_unshift_all(int(x))
-            chars = [num_to_char(m) for m in matches]
-            line_1.append(chars[0])
-            line_2.append(chars[-1])
-        else:
-            line_1.append(x)
-            line_2.append(x)
-    version_1.append("".join(line_1))
-    version_2.append("".join(line_2))
-
-script_dir = Path(__file__).resolve().parent
-out_path = script_dir / "deciphered_text.txt"
-print("Saving to:", out_path)
-
-with out_path.open("w", encoding="utf-8") as file:
-    file.write("=== Option 1 ===\n")
-    file.writelines(f"{line.rstrip(chr(13) + chr(10))}\n" for line in version_1)
-    file.write("\n=== Option 2 ===\n")
-    file.writelines(f"{line.rstrip(chr(13) + chr(10))}\n" for line in version_2)
+SHIFT1 = get_shift_input("Enter decipher number 1 (non-negative integer): ")
+SHIFT2 = get_shift_input("Enter decipher number 2 (non-negative integer): ")
 
 from pathlib import Path
 
 script_dir = Path(__file__).resolve().parent
-og_path = script_dir / "raw_text.txt" 
 
 from itertools import zip_longest
 from pathlib import Path
