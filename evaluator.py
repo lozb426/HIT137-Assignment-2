@@ -1,6 +1,10 @@
-
 # HIT137 Assignment 2 - Question 2
 # Mathematical Expression Evaluator
+
+import math
+from decimal import Decimal
+from pathlib import Path
+import sys
 
 
 def tokenize(expression):
@@ -178,7 +182,11 @@ def parse_unary(tokens, i):
 def parse(expression):
     """Tokenise and parse a complete mathematical expression."""
 
-    tokens = tokenize(expression)
+    return parse_tokens(tokenize(expression))
+
+
+def parse_tokens(tokens):
+    """Parse an existing token list without tokenising it again."""
 
     node, i = parse_expression(tokens, 0)
 
@@ -188,3 +196,148 @@ def parse(expression):
 
     return node
 
+
+# Expression evaluation, formatting, error handling and file integration.
+
+def format_tokens(tokens):
+    """Convert the tokens to the required output format."""
+    parts = []
+    for kind, value in tokens:
+        if kind == "END":
+            parts.append("[END]")
+        else:
+            parts.append(f"[{kind}:{value}]")
+    return " ".join(parts)
+
+
+def format_literal(number):
+    """Display number nodes without unnecessary decimal zeros."""
+    if isinstance(number, int):
+        return str(number)
+
+    # Lauren's parser produces numeric values, not number tuples.
+    # Decimal formatting avoids scientific notation for small literals.
+    text = format(Decimal(str(number)), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
+
+
+def format_tree(tree):
+    """Format the expression tree using prefix notation."""
+    if isinstance(tree, (int, float)):
+        return format_literal(tree)
+
+    operator = tree[0]
+
+    if operator == "NEG":
+        return f"(neg {format_tree(tree[1])})"
+
+    return f"({operator} {format_tree(tree[1])} {format_tree(tree[2])})"
+
+
+def evaluate_tree(tree):
+    """Recursively evaluate Lauren's numeric and operator tree nodes."""
+    if isinstance(tree, (int, float)):
+        result = float(tree)
+    elif tree[0] == "NEG":
+        result = -evaluate_tree(tree[1])
+    else:
+        operator = tree[0]
+        left = evaluate_tree(tree[1])
+        right = evaluate_tree(tree[2])
+
+        if operator == "+":
+            result = left + right
+        elif operator == "-":
+            result = left - right
+        elif operator == "*":
+            result = left * right
+        elif operator == "/":
+            result = left / right
+        elif operator == "%":
+            result = left % right
+        elif operator == "^":
+            result = left ** right
+        else:
+            raise ValueError("Unknown operator")
+
+    if isinstance(result, complex) or not math.isfinite(result):
+        raise ValueError("Result is not a finite real number")
+
+    return float(result)
+
+
+def format_result(result):
+    """Display whole numbers without decimals; round others to four places."""
+    if result == "ERROR":
+        return "ERROR"
+
+    rounded = round(result, 4)
+    if rounded == 0:
+        return "0"
+
+    return f"{rounded:.4f}".rstrip("0").rstrip(".")
+
+
+def evaluate_expression(expression):
+    """Tokenise, parse and evaluate an expression, preserving valid stages."""
+    record = {
+        "input": expression,
+        "tree": "ERROR",
+        "tokens": "ERROR",
+        "result": "ERROR"
+    }
+
+    try:
+        tokens = tokenize(expression)
+        record["tokens"] = format_tokens(tokens)
+    except ValueError:
+        return record
+
+    try:
+        tree = parse_tokens(tokens)
+        record["tree"] = format_tree(tree)
+    except (ValueError, RecursionError):
+        return record
+
+    try:
+        record["result"] = evaluate_tree(tree)
+    except (ArithmeticError, ValueError, RecursionError):
+        pass
+
+    return record
+
+
+def evaluate_file(input_path: str) -> list[dict]:
+    """Read expressions, write output.txt beside the input and return records."""
+    path = Path(input_path)
+    records = []
+
+    with path.open("r", encoding="utf-8") as input_file:
+        for line in input_file:
+            expression = line.rstrip("\r\n")
+            records.append(evaluate_expression(expression))
+
+    blocks = []
+    for record in records:
+        blocks.append(
+            f"Input: {record['input']}\n"
+            f"Tree: {record['tree']}\n"
+            f"Tokens: {record['tokens']}\n"
+            f"Result: {format_result(record['result'])}"
+        )
+
+    output = "\n\n".join(blocks)
+    if blocks:
+        output += "\n"
+
+    output_path = path.with_name("output.txt")
+    output_path.write_text(output, encoding="utf-8")
+    return records
+
+
+if __name__ == "__main__":
+    input_path = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
+    evaluate_file(input_path)
+    print(f"Results saved to {Path(input_path).with_name('output.txt')}")
