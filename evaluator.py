@@ -2,7 +2,7 @@
 # Mathematical Expression Evaluator
 
 import math
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from pathlib import Path
 import sys
 
@@ -28,7 +28,7 @@ def tokenize(expression):
             while i < len(expression) and expression[i] in "0123456789":
                 i += 1
             # Check for a decimal point
-            if i< len(expression) and expression[i] == ".":
+            if i < len(expression) and expression[i] == ".":
                 i += 1
 
                 # Ensure a digit follows the decimal point
@@ -55,7 +55,7 @@ def tokenize(expression):
             i += 1
             continue
 
-        # Identify closing parentesis
+        # Identify closing parenthesis
         if char == ")":
             tokens.append(("RPAREN", char))
             i += 1
@@ -79,7 +79,7 @@ def parse_primary(tokens, i):
 
     if token_type == "NUM":
         if "." in token_value:
-            number = float(token_value)
+            number = Decimal(token_value)
         else:
             number = int(token_value)
 
@@ -111,7 +111,7 @@ def parse_expression(tokens, i):
 
         right, i = parse_term(tokens, i)
 
-    # Construct a binary expression tree node
+        # Construct a binary expression tree node
         left = (operator, left, right)
 
     return left, i
@@ -143,7 +143,6 @@ def parse_term(tokens, i):
 
         left = (operator, left, right)
 
-
     return left, i
 
 
@@ -171,7 +170,7 @@ def parse_unary(tokens, i):
     if tokens[i][0] == "OP" and tokens[i][1] == "-":
         i += 1
 
-         # Recursion allows multiple consecutive negative signs
+        # Recursion allows multiple consecutive negative signs
         operand, i = parse_unary(tokens, i)
 
         return ("NEG", operand), i
@@ -215,9 +214,9 @@ def format_literal(number):
     if isinstance(number, int):
         return str(number)
 
-    # Lauren's parser produces numeric values, not number tuples.
-    # Decimal formatting avoids scientific notation for small literals.
-    text = format(Decimal(str(number)), "f")
+    #Format decimal literals directly, without a float conversion.
+    
+    text = format(number, "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")
     return text
@@ -225,7 +224,7 @@ def format_literal(number):
 
 def format_tree(tree):
     """Format the expression tree using prefix notation."""
-    if isinstance(tree, (int, float)):
+    if isinstance(tree, (int, Decimal)):
         return format_literal(tree)
 
     operator = tree[0]
@@ -236,36 +235,56 @@ def format_tree(tree):
     return f"({operator} {format_tree(tree[1])} {format_tree(tree[2])})"
 
 
-def evaluate_tree(tree):
-    """Recursively evaluate Lauren's numeric and operator tree nodes."""
-    if isinstance(tree, (int, float)):
-        result = float(tree)
-    elif tree[0] == "NEG":
-        result = -evaluate_tree(tree[1])
+def evaluate_decimal(tree):
+    """Evaluate numeric and operator nodes using decimal arithmetic."""
+    if isinstance(tree, int):
+        return Decimal(tree)
+    if isinstance(tree, Decimal):
+        return tree
+    if tree[0] == "NEG":
+        return -evaluate_decimal(tree[1])
+
+    operator = tree[0]
+    left = evaluate_decimal(tree[1])
+    right = evaluate_decimal(tree[2])
+
+    if operator == "+":
+        return left + right
+    elif operator == "-":
+        return left - right
+    elif operator == "*":
+        return left * right
+    elif operator == "/":
+        return left / right
+    elif operator == "%":
+        # Preserve Python's modulo sign convention
+        remainder = left % right
+        if remainder and (remainder < 0) != (right < 0):
+            remainder += right
+        return remainder
+    elif operator == "^":
+        # Preserve Python's convention for zero to the zero power
+        if left == 0 and right == 0:
+            return Decimal(1)
+        return left ** right
     else:
-        operator = tree[0]
-        left = evaluate_tree(tree[1])
-        right = evaluate_tree(tree[2])
+        raise ValueError("Unknown operator")
 
-        if operator == "+":
-            result = left + right
-        elif operator == "-":
-            result = left - right
-        elif operator == "*":
-            result = left * right
-        elif operator == "/":
-            result = left / right
-        elif operator == "%":
-            result = left % right
-        elif operator == "^":
-            result = left ** right
-        else:
-            raise ValueError("Unknown operator")
 
-    if isinstance(result, complex) or not math.isfinite(result):
+def evaluate_tree(tree):
+    """Evaluate at higher precision, then return a finite float."""
+    with localcontext() as context:
+        context.prec = 50
+        result = evaluate_decimal(tree)
+
+    if not result.is_finite():
         raise ValueError("Result is not a finite real number")
 
-    return float(result)
+    result = float(result)
+    if not math.isfinite(result):
+        raise ValueError("Result is outside the finite float range")
+
+    return result
 
 
 def format_result(result):
