@@ -37,6 +37,7 @@ to record individual contributions and collaborative development.
 | output.txt | Generated mathematical expression results |
 | sample_input.txt | Supplied sample mathematical expressions |
 | sample_output.txt | Supplied expected mathematical expression output |
+
 | test_evaluator.py | Automated evaluator testing script |
 | github_link.txt | GitHub repository link for assignment submission |
 
