@@ -48,13 +48,13 @@ track changes and manage collaborative development.
 
 - [x] GitHub repository created
 - [x] Team responsibilities allocated
-- [ ] All team members added as collaborators
-- [ ] Shared data structures agreed
-- [ ] Question 1 completed
-- [ ] Question 2 tokenisation completed
-- [ ] Question 2 parsing completed
-- [ ] Question 2 evaluation completed
-- [ ] Code integration completed
-- [ ] Final testing and debugging completed
+- [x] All team members added as collaborators
+- [x] Shared data structures agreed
+- [x] Question 1 completed
+- [x] Question 2 tokenisation completed
+- [x] Question 2 parsing completed
+- [x] Question 2 evaluation completed
+- [x] Code integration completed
+- [x] Final testing and debugging completed
 - [ ] Assignment submitted
 
