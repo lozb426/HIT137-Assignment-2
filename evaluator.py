@@ -319,7 +319,6 @@ def evaluate_expression(expression):
         record["tree"] = format_tree(tree)
     except (ValueError, RecursionError):
         return record
-
     try:
         record["result"] = evaluate_tree(tree)
     except (ArithmeticError, ValueError, RecursionError):
